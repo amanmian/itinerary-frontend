@@ -1,8 +1,7 @@
-import React, { useState } from "react";
+import React, { useState, useRef, useEffect } from "react";
 import axios from "axios";
 import "bootstrap/dist/css/bootstrap.min.css";
 import html2pdf from 'html2pdf.js';
-import { useRef } from 'react';
 
 function App() {
   const [formData, setFormData] = useState({
@@ -19,16 +18,23 @@ function App() {
   const [loading, setLoading] = useState(false);
   const [exportButton, showExportButton] = useState(true);
 
+  const itineraryRef = useRef();
+
+  // Scroll to itinerary after response is set
+  useEffect(() => {
+    if (response && itineraryRef.current) {
+      itineraryRef.current.scrollIntoView({ behavior: "smooth" });
+    }
+  }, [response]);
+
   const handleChange = (e) => {
-    showExportButton(true)
+    showExportButton(true);
     const { name, value, type, checked } = e.target;
     setFormData({
       ...formData,
       [name]: type === "checkbox" ? checked : value
     });
   };
-
-  const itineraryRef = useRef();
 
   const handleExportPDF = () => {
     showExportButton(false);
@@ -43,11 +49,11 @@ function App() {
 
     html2pdf().set(opt).from(element).save();
   };
+
   const handleSubmit = async (e) => {
     e.preventDefault();
     setLoading(true);
     try {
-      debugger;
       const res = await axios.post(`${process.env.REACT_APP_API_URL}/itinerary`, formData);
       setResponse(res.data);
     } catch (error) {
@@ -61,40 +67,18 @@ function App() {
     <div className="container py-5">
       <h2 className="text-center mb-4">Travel Itinerary Generator</h2>
       <form onSubmit={handleSubmit} className="bg-light p-4 rounded shadow-sm">
+        {/* Form Fields */}
         <div className="mb-3">
           <label className="form-label">Destination</label>
-          <input
-            type="text"
-            className="form-control"
-            name="destination"
-            value={formData.destination}
-            onChange={handleChange}
-            required
-          />
+          <input type="text" className="form-control" name="destination" value={formData.destination} onChange={handleChange} required />
         </div>
-
         <div className="mb-3">
           <label className="form-label">Number of Days</label>
-          <input
-            type="number"
-            className="form-control"
-            name="number_of_days"
-            min="1"
-            value={formData.number_of_days}
-            onChange={handleChange}
-            required
-          />
+          <input type="number" className="form-control" name="number_of_days" min="1" value={formData.number_of_days} onChange={handleChange} required />
         </div>
-
         <div className="mb-3">
           <label className="form-label">Travel Type</label>
-          <select
-            className="form-select"
-            name="travel_type"
-            value={formData.travel_type}
-            onChange={handleChange}
-            required
-          >
+          <select className="form-select" name="travel_type" value={formData.travel_type} onChange={handleChange} required>
             <option value="">Select</option>
             <option value="honeymoon">Honeymoon</option>
             <option value="family">Family</option>
@@ -102,78 +86,47 @@ function App() {
             <option value="friends">Friends</option>
           </select>
         </div>
-
         <div className="mb-3 form-check">
-          <input
-            type="checkbox"
-            className="form-check-input"
-            name="has_infant"
-            checked={formData.has_infant}
-            onChange={handleChange}
-          />
+          <input type="checkbox" className="form-check-input" name="has_infant" checked={formData.has_infant} onChange={handleChange} />
           <label className="form-check-label">Traveling with Infant</label>
         </div>
-
         <div className="mb-3">
           <label className="form-label">Number of People</label>
-          <input
-            type="number"
-            className="form-control"
-            name="number_of_people"
-            min="1"
-            value={formData.number_of_people}
-            onChange={handleChange}
-            required
-          />
+          <input type="number" className="form-control" name="number_of_people" min="1" value={formData.number_of_people} onChange={handleChange} required />
         </div>
-
         <div className="mb-3">
           <label className="form-label">Budget</label>
-          <select
-            className="form-select"
-            name="budget"
-            value={formData.budget}
-            onChange={handleChange}
-            required
-          >
+          <select className="form-select" name="budget" value={formData.budget} onChange={handleChange} required>
             <option value="">Select</option>
             <option value="low">Low</option>
             <option value="medium">Medium</option>
             <option value="high">High</option>
           </select>
         </div>
-
         <div className="mb-4">
           <label className="form-label">Start Date</label>
-          <input
-            type="date"
-            className="form-control"
-            name="start_date"
-            value={formData.start_date}
-            onChange={handleChange}
-            required
-          />
+          <input type="date" className="form-control" name="start_date" value={formData.start_date} onChange={handleChange} required />
         </div>
-
         <button type="submit" className="btn btn-primary w-100" disabled={loading}>
           {loading ? "Generating..." : "Generate Itinerary"}
         </button>
       </form>
-      {/* {response ?
-    <button onClick={handleExportPDF} type="submit" className="btn btn-success w-100">
-          {"Export as PDF"}
-        </button> : null  
-    } */}
-      
+
+      {/* Itinerary Section */}
       <div id="itinerary-pdf" ref={itineraryRef}>
         {response && (
           <div className="mt-5">
             <div className="row">
-            <h3 className="mb-4 col-md-8">Your Itinerary for {response.destination}</h3>
-            {exportButton ?<div className="col-md-2"><button onClick={handleExportPDF} type="submit" className="btn btn-success w-100">
-          Export as PDF
-        </button> </div> : null}
-        </div>
+              <h3 className="mb-4 col-md-8">Your Itinerary for {response.destination}</h3>
+              {exportButton && (
+                <div className="col-md-2">
+                  <button onClick={handleExportPDF} type="button" className="btn btn-success w-100">
+                    Export as PDF
+                  </button>
+                </div>
+              )}
+            </div>
+
             <div className="mb-4">
               <h5>Estimated Cost: ₹{response.cost_estimate.estimated_total_cost}</h5>
               <ul className="list-group">
@@ -202,9 +155,7 @@ function App() {
                     <div key={i} className="mb-2">
                       <strong>{place.title}</strong>
                       <p className="mb-1">{place.description}</p>
-                      <a href={place.map_url} target="_blank" rel="noopener noreferrer">
-                        View on Map
-                      </a>
+                      <a href={place.map_url} target="_blank" rel="noopener noreferrer">View on Map</a>
                     </div>
                   ))}
                 </div>
@@ -219,9 +170,7 @@ function App() {
                     <h6 className="card-title">{hotel.name}</h6>
                     <p><strong>Location:</strong> {hotel.location}</p>
                     <p>{hotel.description}</p>
-                    <a href={hotel.map_url} target="_blank" rel="noopener noreferrer">
-                      View on Map
-                    </a>
+                    <a href={hotel.map_url} target="_blank" rel="noopener noreferrer">View on Map</a>
                   </div>
                 </div>
               ))}
